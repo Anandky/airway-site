@@ -263,6 +263,66 @@ body.chat-open .askbar *{pointer-events:none}
 .book-done{display:flex;flex-direction:column;gap:10px}
 .book-done .when{font-family:var(--display);font-size:22px;line-height:1.2}
 .inline-book{align-self:flex-start;margin-top:-4px}
+
+/* ===== Dark chat: panel + floating ask bar ===== */
+.panel,.askbar-box{--c-bg:#0B0C0F;--c-raised:#16171B;--c-raised-2:#202126;--c-line:#2A2B30;--c-line-strong:#44454B;--c-text:#F4F4F5;--c-muted:#A1A2A8;color-scheme:dark}
+.panel{background:var(--c-bg);color:var(--c-text)}
+body.chat-open .panel{border-right-color:var(--c-line)}
+.panel-head{border-bottom-color:var(--c-line)}
+.panel-head .who b{color:var(--c-text)}
+.status{color:var(--c-muted)}
+.status i{background:var(--c-line-strong)}
+.status.live i{background:#4ADE80}
+.panel .avatar,.askbar .avatar{background:#fff}
+.panel .avatar path:first-child,.askbar .avatar path:first-child{fill:#010205}
+.panel .avatar path:last-child,.askbar .avatar path:last-child{fill:#6B6D70}
+.head-btn{background:var(--c-raised);color:var(--c-text)}
+.head-btn:hover{background:var(--c-raised-2)}
+.head-btn.plain{background:transparent}
+.head-btn.plain:hover{background:var(--c-raised)}
+.head-btn.on{background:#DC2626;color:#fff}
+.log{background:var(--c-bg)}
+.msg.bot{background:var(--c-raised);color:var(--c-text)}
+.msg.user{background:#fff;color:#010205}
+.msg.note{color:var(--c-muted)}
+.typing span{background:#6B6D70}
+.panel-chips{border-top-color:var(--c-line)}
+.panel .chip,.askbar .chip{background:var(--c-raised);color:var(--c-text)}
+.panel .chip:hover,.askbar .chip:hover{background:var(--c-raised-2)}
+.panel .chip.chip-primary{background:#fff;color:#010205}
+.panel .chip.chip-primary:hover{background:#E7E7E8}
+.panel-form input,.ask-form input{background:var(--c-raised);border-color:var(--c-line-strong);color:var(--c-text)}
+.panel-form input::placeholder,.ask-form input::placeholder,.book-fields input::placeholder{color:#8A8B91}
+.panel-form input:hover,.ask-form input:hover{border-color:#6B6D70}
+.panel .send,.askbar .send{background:#fff;color:#010205}
+.panel .send:hover,.askbar .send:hover{background:#E7E7E8}
+.askbar-box{background:rgba(11,12,15,.96);border-color:var(--c-line);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.askbar .mic{background:var(--c-raised);color:var(--c-text)}
+.askbar .mic:hover{background:var(--c-raised-2)}
+.askbar .close-x{color:var(--c-muted)}
+.askbar .close-x:hover{background:var(--c-raised)}
+/* booking card */
+.panel .book-card{background:var(--c-raised);border-color:var(--c-line)}
+.panel .book-card .sub,.panel .cal-grid .dow{color:var(--c-muted)}
+.panel .cal-nav{background:var(--c-raised-2);color:var(--c-text)}
+.panel .cal-day{color:var(--c-text)}
+.panel .cal-day:hover:not(:disabled){background:var(--c-raised-2)}
+.panel .cal-day:disabled{color:#4A4B50}
+.panel .cal-day.sel{background:#fff;color:#010205}
+.panel .cal-day.today:not(.sel){box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+.panel .slot{background:transparent;border-color:var(--c-line-strong);color:var(--c-text)}
+.panel .slot:hover{border-color:#fff}
+.panel .slot.sel{background:#fff;border-color:#fff;color:#010205}
+.panel .book-fields input{background:var(--c-bg);border-color:var(--c-line-strong);color:var(--c-text)}
+.panel .book-card .btn-primary{background:#fff;color:#010205}
+.panel .book-card .btn-primary:hover{background:#E7E7E8}
+.panel .book-card .btn-secondary,.panel .inline-book{background:transparent;color:var(--c-text);border-color:var(--c-text)}
+.panel .book-card .btn-secondary:hover,.panel .inline-book:hover{background:var(--c-raised-2)}
+.panel .book-card .btn-ghost{color:var(--c-text)}
+.panel .book-card .btn-ghost:hover{background:var(--c-raised-2)}
+.panel .book-err{color:#F87171}
+.panel :focus-visible,.askbar :focus-visible{outline-color:#8AB4FF}
+.log,.panel-chips,.askbar .chip-scroll{scrollbar-color:#3A3B40 transparent}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -546,8 +606,7 @@ function makeChips(container, list) {
 makeChips($("barChips"), EXAMPLES);
 (() => {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "chip"; b.textContent = "Book an onboarding call";
-  b.style.background = "#010205"; b.style.color = "#fff";
+  b.type = "button"; b.className = "chip chip-primary"; b.textContent = "Book an onboarding call";
   b.addEventListener("click", () => openBooking());
   $("panelChips").appendChild(b);
 })();

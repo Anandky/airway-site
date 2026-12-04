@@ -235,6 +235,34 @@ body.chat-open .askbar *{pointer-events:none}
 .panel-form{display:flex;gap:8px;padding:12px 16px 16px}
 .panel-form input{flex:1;min-width:0;height:48px;padding:0 16px;border:1px solid var(--border-strong);border-radius:var(--r-lg);font-size:16px}
 
+
+/* Booking card in chat */
+.book-card{align-self:stretch;background:#fff;border:1px solid var(--border);border-radius:var(--r-xl);padding:16px;display:flex;flex-direction:column;gap:14px}
+.book-card h4{margin:0;font-size:15px;font-weight:600}
+.book-card .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-head b{font-size:14px;font-weight:600}
+.cal-nav{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cal-nav:disabled{opacity:.35;cursor:default}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-grid .dow{font-size:11px;font-weight:600;color:var(--muted);padding:4px 0}
+.cal-day{height:36px;border-radius:var(--r-lg);border:0;background:transparent;font-size:14px;cursor:pointer;color:var(--ink)}
+.cal-day:hover:not(:disabled){background:var(--surface)}
+.cal-day:disabled{color:#BDBEC2;cursor:default}
+.cal-day.sel{background:var(--ink);color:#fff}
+.cal-day.today:not(.sel){box-shadow:inset 0 0 0 1px var(--border-strong)}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.slot{min-height:40px;border-radius:var(--r-lg);border:1px solid var(--border-strong);background:#fff;font-size:13px;font-weight:500;cursor:pointer}
+.slot:hover{border-color:var(--ink)}
+.slot.sel{background:var(--ink);border-color:var(--ink);color:#fff}
+.book-fields{display:flex;flex-direction:column;gap:8px}
+.book-fields input{height:44px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--r-lg);font-size:16px}
+.book-actions{display:flex;gap:8px;flex-wrap:wrap}
+.book-actions .btn{min-height:44px;padding:10px 16px;font-size:14px}
+.book-err{font-size:13px;color:var(--error);margin:0}
+.book-done{display:flex;flex-direction:column;gap:10px}
+.book-done .when{font-family:var(--display);font-size:22px;line-height:1.2}
+.inline-book{align-self:flex-start;margin-top:-4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -249,7 +277,15 @@ body.chat-open .askbar *{pointer-events:none}
 <script>
   window.AIRWAY_CONFIG = {
     elevenLabsAgentId: "agent_2301m8yxnxtke90t09qgs8nq90ps",
-    textOnlyChat: true              // typed questions get typed answers (enable "Text only" override in the agent's Security settings)
+    textOnlyChat: true,             // typed questions get typed answers (enable "Text only" override in the agent's Security settings)
+    booking: {
+      title: "Airway onboarding call",
+      minutes: 30,                  // length of each call
+      firstHour: 9, lastHour: 17,   // bookable hours (Pacific Time), last call starts before lastHour
+      days: [1,2,3,4,5],            // 0=Sun … 6=Sat
+      weeksAhead: 6,
+      endpoint: ""                  // optional: a form/webhook URL (Formspree, Zapier, Make…) that receives each booking as JSON
+    }
   };
 </script>
 
@@ -261,6 +297,7 @@ body.chat-open .askbar *{pointer-events:none}
   <div class="panel-head">
     <div class="avatar"><svg width="22" height="15" viewBox="0 0 38 26" aria-hidden="true"><path d="M2 20 C 12 18, 22 12, 36 2 C 30 12, 22 19, 10 22 Z" fill="#FFFFFF"/><path d="M6 24 C 15 23, 24 19, 33 11 C 28 19, 20 24, 12 25 Z" fill="#A8A8AD"/></svg></div>
     <div class="who"><b>Airway Assistant</b><div class="status" id="status"><i></i><span id="statusText">Ready · voice or text</span></div></div>
+    <button type="button" class="head-btn" id="bookBtn" aria-label="Book an onboarding call"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
     <button type="button" class="head-btn" id="voiceBtn" aria-label="Start a voice conversation" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
     <button type="button" class="head-btn plain" id="closePanel" aria-label="Close conversation"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
@@ -507,6 +544,13 @@ function makeChips(container, list) {
   });
 }
 makeChips($("barChips"), EXAMPLES);
+(() => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = "Book an onboarding call";
+  b.style.background = "#010205"; b.style.color = "#fff";
+  b.addEventListener("click", () => openBooking());
+  $("panelChips").appendChild(b);
+})();
 makeChips($("panelChips"), EXAMPLES);
 makeChips($("talkChips"), EXAMPLES);
 $("hideChips").addEventListener("click", () => $("askbar").classList.add("no-chips"));
@@ -578,7 +622,7 @@ async function startSession(mode) {
         const text = (m && (m.message || m.text)) || "";
         const src = m && (m.source || m.role);
         if (!text) return;
-        if (src === "ai" || src === "agent") { hideTyping(); addMsg(text, "bot"); }
+        if (src === "ai" || src === "agent") { hideTyping(); addMsg(text, "bot"); maybeOfferBooking(text); }
         else if (mode === "voice" && (src === "user")) { addMsg(text, "user"); showTyping(); }
       }
     };
@@ -649,6 +693,213 @@ async function toggleVoice() {
 }
 $("voiceBtn").addEventListener("click", toggleVoice);
 $("barMic").addEventListener("click", toggleVoice);
+
+
+/* ---------- booking calendar ---------- */
+const BK = Object.assign({ title: "Airway onboarding call", minutes: 30, firstHour: 9, lastHour: 17, days: [1,2,3,4,5], weeksAhead: 6, endpoint: "" }, CFG.booking || {});
+const TZ = "America/Los_Angeles";
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const pad = (n) => String(n).padStart(2, "0");
+
+// Current date/time in Pacific Time, as plain numbers
+function ptNow() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
+  const g = (t) => +parts.find((p) => p.type === t).value;
+  return { y: g("year"), m: g("month") - 1, d: g("day"), h: g("hour") % 24, min: g("minute") };
+}
+// Pacific wall-clock time -> real Date (UTC instant)
+function ptToDate(y, m, d, h, min) {
+  let t = Date.UTC(y, m, d, h, min);
+  for (let i = 0; i < 2; i++) {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date(t));
+    const g = (k) => +parts.find((p) => p.type === k).value;
+    const shown = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute"));
+    t += Date.UTC(y, m, d, h, min) - shown;
+  }
+  return new Date(t);
+}
+const fmtTime = (h, min) => { const ap = h >= 12 ? "PM" : "AM"; const hh = h % 12 || 12; return hh + ":" + pad(min) + " " + ap; };
+const fmtDay = (y, m, d) => new Date(Date.UTC(y, m, d, 12)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+const dowOf = (y, m, d) => new Date(Date.UTC(y, m, d, 12)).getUTCDay();
+
+function slotsFor(y, m, d) {
+  const now = ptNow(), out = [];
+  const isToday = y === now.y && m === now.m && d === now.d;
+  for (let mins = BK.firstHour * 60; mins + BK.minutes <= BK.lastHour * 60; mins += BK.minutes) {
+    const h = Math.floor(mins / 60), mi = mins % 60;
+    if (isToday && h * 60 + mi <= now.h * 60 + now.min + 60) continue; // at least 1 hour notice
+    out.push([h, mi]);
+  }
+  return out;
+}
+function dayBookable(y, m, d) {
+  const now = ptNow();
+  const day = Date.UTC(y, m, d), today = Date.UTC(now.y, now.m, now.d);
+  if (day < today || day > today + BK.weeksAhead * 7 * 864e5) return false;
+  if (!BK.days.includes(dowOf(y, m, d))) return false;
+  return slotsFor(y, m, d).length > 0;
+}
+
+function el(tag, attrs, html) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (html != null) e.innerHTML = html; return e; }
+
+function openBooking() {
+  openPanel();
+  const now = ptNow();
+  const st = { vy: now.y, vm: now.m, date: null, time: null };
+  const card = el("div", { className: "book-card" });
+  card.setAttribute("role", "group");
+  card.setAttribute("aria-label", "Book an onboarding call");
+  log.appendChild(card);
+
+  function render() {
+    card.innerHTML = "";
+    const head = el("div");
+    head.appendChild(el("h4", { textContent: "Book a " + BK.minutes + "-minute " + BK.title.replace(/^Airway /, "") }));
+    head.appendChild(el("div", { className: "sub", textContent: "Pick a date and time (Pacific Time)." }));
+    card.appendChild(head);
+
+    // month header
+    const ch = el("div", { className: "cal-head" });
+    const prev = el("button", { type: "button", className: "cal-nav", ariaLabel: "Previous month" }, '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>');
+    const next = el("button", { type: "button", className: "cal-nav", ariaLabel: "Next month" }, '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>');
+    prev.disabled = st.vy === now.y && st.vm === now.m;
+    const last = new Date(Date.UTC(now.y, now.m, now.d) + BK.weeksAhead * 7 * 864e5);
+    next.disabled = st.vy > last.getUTCFullYear() || (st.vy === last.getUTCFullYear() && st.vm >= last.getUTCMonth());
+    prev.onclick = () => { st.vm--; if (st.vm < 0) { st.vm = 11; st.vy--; } render(); };
+    next.onclick = () => { st.vm++; if (st.vm > 11) { st.vm = 0; st.vy++; } render(); };
+    ch.append(prev, el("b", { textContent: MONTHS[st.vm] + " " + st.vy }), next);
+    card.appendChild(ch);
+
+    // grid
+    const grid = el("div", { className: "cal-grid" });
+    ["S","M","T","W","T","F","S"].forEach((x) => grid.appendChild(el("span", { className: "dow", textContent: x })));
+    const first = dowOf(st.vy, st.vm, 1);
+    const daysIn = new Date(Date.UTC(st.vy, st.vm + 1, 0)).getUTCDate();
+    for (let i = 0; i < first; i++) grid.appendChild(el("span"));
+    for (let d = 1; d <= daysIn; d++) {
+      const b = el("button", { type: "button", className: "cal-day", textContent: d });
+      const ok = dayBookable(st.vy, st.vm, d);
+      b.disabled = !ok;
+      b.setAttribute("aria-label", fmtDay(st.vy, st.vm, d) + (ok ? "" : ", unavailable"));
+      if (st.vy === now.y && st.vm === now.m && d === now.d) b.classList.add("today");
+      if (st.date && st.date[0] === st.vy && st.date[1] === st.vm && st.date[2] === d) { b.classList.add("sel"); b.setAttribute("aria-pressed", "true"); }
+      b.onclick = () => { st.date = [st.vy, st.vm, d]; st.time = null; render(); };
+      grid.appendChild(b);
+    }
+    card.appendChild(grid);
+
+    // time slots
+    if (st.date) {
+      card.appendChild(el("div", { className: "sub", textContent: fmtDay(...st.date) }));
+      const slots = el("div", { className: "slots" });
+      slotsFor(...st.date).forEach(([h, mi]) => {
+        const b = el("button", { type: "button", className: "slot", textContent: fmtTime(h, mi) });
+        if (st.time && st.time[0] === h && st.time[1] === mi) { b.classList.add("sel"); b.setAttribute("aria-pressed", "true"); }
+        b.onclick = () => { st.time = [h, mi]; render(); };
+        slots.appendChild(b);
+      });
+      card.appendChild(slots);
+    }
+
+    // details
+    if (st.date && st.time) {
+      const f = el("form", { className: "book-fields", noValidate: true });
+      f.innerHTML = '<label class="sr-only" for="bkName">Your name</label><input id="bkName" autocomplete="name" placeholder="Your name" required>' +
+        '<label class="sr-only" for="bkEmail">Email</label><input id="bkEmail" type="email" autocomplete="email" placeholder="Email" required>' +
+        '<label class="sr-only" for="bkRest">Restaurant</label><input id="bkRest" placeholder="Restaurant name (optional)">' +
+        '<p class="book-err" id="bkErr" role="alert" hidden></p>' +
+        '<div class="book-actions"><button type="submit" class="btn btn-primary">Confirm ' + fmtTime(...st.time) + '</button><button type="button" class="btn btn-ghost" id="bkCancel">Cancel</button></div>';
+      card.appendChild(f);
+      f.querySelector("#bkCancel").onclick = () => card.remove();
+      f.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = f.querySelector("#bkName").value.trim();
+        const email = f.querySelector("#bkEmail").value.trim();
+        const rest = f.querySelector("#bkRest").value.trim();
+        const err = f.querySelector("#bkErr");
+        if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = "Please enter your name and a valid email."; err.hidden = false; return; }
+        confirmBooking(card, st, { name, email, restaurant: rest });
+      });
+      setTimeout(() => f.querySelector("#bkName").focus(), 50);
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+  render();
+}
+
+function icsFor(start, end, b) {
+  const z = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc = (t) => String(t).replace(/[\\,;]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Airway//Booking//EN","BEGIN:VEVENT",
+    "UID:" + Date.now() + "@airway", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(start), "DTEND:" + z(end),
+    "SUMMARY:" + esc(BK.title), "DESCRIPTION:" + esc("Booked by " + b.name + " (" + b.email + ")" + (b.restaurant ? " for " + b.restaurant : "")),
+    "END:VEVENT","END:VCALENDAR"].join("\r\n");
+}
+
+async function confirmBooking(card, st, who) {
+  hasBooked = true;
+  const [y, m, d] = st.date, [h, mi] = st.time;
+  const start = ptToDate(y, m, d, h, mi);
+  const end = new Date(start.getTime() + BK.minutes * 60000);
+  const whenText = fmtDay(y, m, d) + " at " + fmtTime(h, mi) + " PT";
+  const booking = { type: "airway_booking", title: BK.title, minutes: BK.minutes, start: start.toISOString(), when: whenText, ...who };
+
+  // 1) optional form/webhook endpoint
+  let saved = false;
+  if (BK.endpoint) {
+    try {
+      const r = await fetch(BK.endpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(booking) });
+      saved = r.ok;
+    } catch (_) {}
+  }
+
+  // 2) confirmation in the chat
+  const ics = icsFor(start, end, who);
+  const icsUrl = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  const gz = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(BK.title) +
+    "&dates=" + gz(start) + "/" + gz(end) + "&details=" + encodeURIComponent("Airway drone delivery onboarding call");
+  card.innerHTML = "";
+  const done = el("div", { className: "book-done" });
+  done.appendChild(el("div", { className: "sub", textContent: "Requested" }));
+  done.appendChild(el("div", { className: "when", textContent: whenText }));
+  done.appendChild(el("div", { className: "sub", textContent: BK.minutes + "-minute " + BK.title + " · " + who.name + " · " + who.email }));
+  const acts = el("div", { className: "book-actions" });
+  const a1 = el("a", { className: "btn btn-secondary", href: icsUrl, textContent: "Add to calendar" }); a1.download = "airway-call.ics";
+  const a2 = el("a", { className: "btn btn-ghost", href: gcal, target: "_blank", rel: "noopener", textContent: "Google Calendar" });
+  acts.append(a1, a2);
+  done.appendChild(acts);
+  card.appendChild(done);
+  log.scrollTop = log.scrollHeight;
+
+  // 3) tell the agent, so it confirms and the request is in your ElevenLabs conversation history
+  const msg = "I'd like to book a " + BK.minutes + "-minute " + BK.title + " on " + whenText + ". My name is " + who.name +
+    ", email " + who.email + (who.restaurant ? ", restaurant " + who.restaurant : "") + ".";
+  if (AGENT_ID) {
+    addMsg(msg, "user");
+    showTyping();
+    try {
+      const s = await startSession(sessionMode === "voice" ? "voice" : "text");
+      s.sendUserMessage(msg);
+    } catch (err) { hideTyping(); console.error(err); }
+  } else if (!saved) {
+    addMsg("Thanks, " + who.name + "! We’ll email " + who.email + " to confirm your call.", "note");
+  }
+}
+
+let lastOffer = 0, hasBooked = false;
+function maybeOfferBooking(text) {
+  if (hasBooked) return;
+  if (!/\b(book|schedul|appointment|onboarding call|call with)/i.test(text)) return;
+  if (Date.now() - lastOffer < 15000) return;
+  lastOffer = Date.now();
+  const b = el("button", { type: "button", className: "btn btn-secondary inline-book", textContent: "Pick a date and time" });
+  b.style.minHeight = "40px"; b.style.padding = "8px 14px"; b.style.fontSize = "14px";
+  b.onclick = () => { b.remove(); openBooking(); };
+  log.appendChild(b);
+  log.scrollTop = log.scrollHeight;
+}
+$("bookBtn").addEventListener("click", openBooking);
 
 /* ---------- registration (demo until a form endpoint is set) ---------- */
 const regForm = $("regForm"), regCard = $("regCard");
